@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Parser API - Test Page</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            border-left: 4px solid #4caf50;
+            display: none;
+        }
+        
+        .result.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+        
+        .result pre {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .info p {
+            margin: 5px 0;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Resume Parser API</h1>
+        <p class="subtitle">Test the resume parsing API with file upload or direct text input</p>
+        
+        <div class="info">
+            <p><strong>Supported formats:</strong> PDF, DOCX, DOC, TXT, MD</p>
+            <p><strong>API URL:</strong> <span id="apiUrl">http://localhost:3000</span></p>
+        </div>
+        
+        <!-- File Upload Section -->
+        <div class="section">
+            <h2>1. Upload Resume File</h2>
+            <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt,.md">
+            <button onclick="uploadFile()" id="uploadBtn">Upload & Parse</button>
+            <div id="uploadResult" class="result"></div>
+        </div>
+        
+        <!-- Text Input Section -->
+        <div class="section">
+            <h2>2. Parse Resume Text</h2>
+            <textarea id="textInput" placeholder="Paste resume text here...">JOHN DOE
+Software Engineer
+
+Email: john.doe@email.com
+Phone: (555) 123-4567
+Location: San Francisco, CA
+
+PROFESSIONAL SUMMARY
+Experienced software engineer with 5+ years of expertise in full-stack development.
+
+WORK EXPERIENCE
+Senior Software Engineer | Tech Corp | 2020-Present
+• Led development of microservices architecture
+
+EDUCATION
+BS Computer Science | University of California, Berkeley | 2016</textarea>
+            <button onclick="parseText()" id="parseBtn">Parse Text</button>
+            <div id="parseResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin.replace(/:\d+$/, ':3000') || 'http://localhost:3000';
+        document.getElementById('apiUrl').textContent = API_URL;
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const resultDiv = document.getElementById('uploadResult');
+            
+            if (!fileInput.files[0]) {
+                showError(resultDiv, 'Please select a file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('resume', fileInput.files[0]);
+            
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = 'Uploading... <span class="loading"></span>';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/resume/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(resultDiv, data, false);
+                } else {
+                    showError(resultDiv, data.error || 'Upload failed', data.message);
+                }
+            } catch (error) {
+                showError(resultDiv, 'Network error', error.message);
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload & Parse';
+            }
+        }
+        
+        async function parseText() {
+            const textInput = document.getElementById('textInput');
+            const parseBtn = document.getElementById('parseBtn');
+            const resultDiv = document.getElementById('parseResult');
+            
+            if (!textInput.value.trim()) {
+                showError(resultDiv, 'Please enter resume text');
+                return;
+            }
+            
+            parseBtn.disabled = true;
+            parseBtn.innerHTML = 'Parsing... <span class="loading"></span>';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/resume/parse`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: textInput.value })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(resultDiv, data, false);
+                } else {
+                    showError(resultDiv, data.error || 'Parse failed', data.message);
+                }
+            } catch (error) {
+                showError(resultDiv, 'Network error', error.message);
+            } finally {
+                parseBtn.disabled = false;
+                parseBtn.textContent = 'Parse Text';
+            }
+        }
+        
+        function showResult(div, data, isError) {
+            div.className = isError ? 'result error' : 'result';
+            div.style.display = 'block';
+            div.innerHTML = `
+                <strong>${isError ? '❌ Error' : '✅ Success'}</strong>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+        
+        function showError(div, error, message) {
+            div.className = 'result error';
+            div.style.display = 'block';
+            div.innerHTML = `
+                <strong>❌ Error</strong>
+                <p><strong>${error}</strong></p>
+                ${message ? `<p>${message}</p>` : ''}
+            `;
+        }
+    </script>
+</body>
+</html>
+
